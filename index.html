@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>IntelliRobotics PWA – Request UI</title>
+
+  <!-- Tailwind CDN (for quick mock) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* Better mobile safe-area handling */
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 88px); }
+    .nav-safe { padding-bottom: env(safe-area-inset-bottom); }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900">
+  <!-- App Shell -->
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+      <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="h-9 w-9 rounded-xl bg-teal-600 grid place-items-center text-white font-bold">IR</div>
+          <div>
+            <div class="text-sm font-semibold leading-4">IntelliRobotics.ai</div>
+            <div class="text-xs text-slate-500">Smart Waste • Urban Farming</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="px-3 py-2 rounded-xl border border-slate-200 text-sm hover:bg-slate-50" onclick="showScreen('help')">Help</button>
+          <button class="h-10 w-10 rounded-xl border border-slate-200 hover:bg-slate-50" aria-label="Profile" onclick="showScreen('profile')">
+            <span class="text-sm">👤</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <main class="flex-1 safe-bottom">
+      <div class="max-w-md mx-auto px-4 py-4">
+
+        <!-- HOME -->
+        <section id="screen-home" class="space-y-4">
+          <div class="rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white p-5 shadow-sm">
+            <div class="text-sm opacity-90">Welcome</div>
+            <div class="text-xl font-semibold mt-1">What do you need today?</div>
+            <div class="text-sm opacity-90 mt-2">Create a request in under 1 minute. Pay & track easily.</div>
+          </div>
+
+          <!-- Feature Tiles -->
+          <div class="grid gap-3">
+            <button class="text-left rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:border-teal-300 hover:shadow transition"
+                    onclick="openFlow('waste')">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="text-base font-semibold">🗑️ Waste Collection</div>
+                  <div class="text-sm text-slate-600 mt-1">Schedule pickup • Choose slot • Pay</div>
+                </div>
+                <div class="text-sm text-teal-700 font-semibold">Request →</div>
+              </div>
+            </button>
+
+            <button class="text-left rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:border-teal-300 hover:shadow transition"
+                    onclick="openFlow('agri')">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="text-base font-semibold">🪴 CHANGE ♻️ AGRI POT</div>
+                  <div class="text-sm text-slate-600 mt-1">New pot • Change pot • Compost refill</div>
+                </div>
+                <div class="text-sm text-teal-700 font-semibold">Request →</div>
+              </div>
+            </button>
+
+            <button class="text-left rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:border-teal-300 hover:shadow transition"
+                    onclick="openFlow('bin')">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="text-base font-semibold">🤖♻️ Absenter Smart Bin</div>
+                  <div class="text-sm text-slate-600 mt-1">New bin • Service • Maintenance</div>
+                </div>
+                <div class="text-sm text-teal-700 font-semibold">Request →</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="grid grid-cols-2 gap-3">
+            <button class="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:bg-slate-50"
+                    onclick="toast('Repeat Last Request (demo)')">
+              <div class="text-sm font-semibold">🔁 Repeat</div>
+              <div class="text-xs text-slate-600 mt-1">Last request</div>
+            </button>
+            <button class="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:bg-slate-50"
+                    onclick="showScreen('requests')">
+              <div class="text-sm font-semibold">📍 Track</div>
+              <div class="text-xs text-slate-600 mt-1">My requests</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- FLOW (Single page multi-step) -->
+        <section id="screen-flow" class="hidden space-y-4">
+          <!-- Flow Header -->
+          <div class="flex items-center justify-between">
+            <button class="text-sm text-slate-600 hover:text-slate-900" onclick="showScreen('home')">← Back</button>
+            <div class="text-sm font-semibold" id="flowTitle">Request</div>
+            <button class="text-sm text-slate-600 hover:text-slate-900" onclick="resetFlow()">Reset</button>
+          </div>
+
+          <!-- Progress -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between text-xs text-slate-600">
+              <span id="stepLabel">Step 1/4 • Details</span>
+              <span class="font-semibold text-teal-700" id="estTotalTop">₹ 0</span>
+            </div>
+            <div class="mt-3 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-2 bg-teal-600 w-1/4"></div>
+            </div>
+          </div>
+
+          <!-- Step 1: Details -->
+          <div id="step-1" class="space-y-3">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-sm font-semibold">Request Type</div>
+              <div class="mt-3 grid gap-2" id="requestTypeOptions"></div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm" id="detailsBlock">
+              <!-- Dynamic content inserted by JS -->
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-sm font-semibold">Address</div>
+              <div class="mt-3">
+                <label class="text-xs text-slate-600">Select Address</label>
+                <select id="address" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-200">
+                  <option>Home • Aluva</option>
+                  <option>Office • Kochi</option>
+                </select>
+                <div class="flex gap-2 mt-3">
+                  <button class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                          onclick="toast('Add New Address (demo)')">+ Add New</button>
+                  <button class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                          onclick="toast('Use Current Location (demo)')">📍 Use Location</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-sm font-semibold">Notes (optional)</div>
+              <textarea id="notes" class="mt-3 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[90px] focus:outline-none focus:ring-2 focus:ring-teal-200"
+                        placeholder="Any instructions? e.g., call before coming"></textarea>
+              <button class="mt-3 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                      onclick="toast('Upload Photo (demo)')">📷 Upload Photo</button>
+            </div>
+          </div>
+
+          <!-- Step 2: Schedule -->
+          <div id="step-2" class="hidden space-y-3">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-sm font-semibold">Choose Day</div>
+              <div class="mt-3 grid grid-cols-3 gap-2">
+                <button class="dayBtn rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="setDay(this,'Today')">Today</button>
+                <button class="dayBtn rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="setDay(this,'Tomorrow')">Tomorrow</button>
+                <button class="dayBtn rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="setDay(this,'Pick date')">Pick date</button>
+              </div>
+              <div id="datePickerWrap" class="hidden mt-3">
+                <label class="text-xs text-slate-600">Select date</label>
+                <input type="date" id="pickDate" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-200" />
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-sm font-semibold">Choose Time Slot</div>
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <button class="slotBtn rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="setSlot(this,'8–11 AM')">8–11 AM</button>
+                <button class="slotBtn rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="setSlot(this,'11–2 PM')">11–2 PM</button>
+                <button class="slotBtn rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="setSlot(this,'2–5 PM')">2–5 PM</button>
+                <button class="slotBtn rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="setSlot(this,'5–8 PM')">5–8 PM</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Charges -->
+          <div id="step-3" class="hidden space-y-3">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="text-sm font-semibold">Charges</div>
+                <div class="text-sm font-semibold text-teal-700" id="totalAmt">₹ 0</div>
+              </div>
+
+              <div class="mt-3 space-y-2 text-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600">Base fee</span>
+                  <span id="feeBase">₹ 0</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600">Add-ons</span>
+                  <span id="feeAddon">₹ 0</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600">Tax</span>
+                  <span id="feeTax">₹ 0</span>
+                </div>
+                <hr class="my-2 border-slate-200" />
+                <div class="flex items-center justify-between font-semibold">
+                  <span>Total</span>
+                  <span id="feeTotal">₹ 0</span>
+                </div>
+              </div>
+
+              <div class="mt-4 grid grid-cols-2 gap-2">
+                <button class="rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                        onclick="toast('Apply Coupon (demo)')">🏷️ Coupon</button>
+                <button class="rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                        onclick="goStep(1)">✏️ Edit</button>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-sm font-semibold">Summary</div>
+              <div class="mt-2 text-sm text-slate-600" id="summaryText">—</div>
+            </div>
+          </div>
+
+          <!-- Step 4: Pay -->
+          <div id="step-4" class="hidden space-y-3">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-sm font-semibold">Payment</div>
+              <div class="mt-3 space-y-2">
+                <label class="flex items-center gap-2 text-sm">
+                  <input type="radio" name="pay" checked />
+                  <span>UPI (Recommended)</span>
+                </label>
+                <label class="flex items-center gap-2 text-sm">
+                  <input type="radio" name="pay" />
+                  <span>Card</span>
+                </label>
+                <label class="flex items-center gap-2 text-sm">
+                  <input type="radio" name="pay" />
+                  <span>NetBanking</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div class="text-sm font-semibold">After payment</div>
+              <div class="mt-2 text-sm text-slate-600">We will assign a team member and you can track live status.</div>
+            </div>
+
+            <button class="w-full rounded-2xl bg-teal-600 text-white px-4 py-3 font-semibold shadow-sm hover:bg-teal-700"
+                    onclick="confirmRequest()">Pay & Confirm <span id="payBtnAmt">(₹ 0)</span></button>
+          </div>
+        </section>
+
+        <!-- REQUESTS -->
+        <section id="screen-requests" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="text-lg font-semibold">My Requests</div>
+            <button class="text-sm text-teal-700 font-semibold" onclick="showScreen('home')">+ New</button>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="font-semibold">🗑️ Waste Collection – Standard</div>
+                <div class="text-sm text-slate-600 mt-1">Today • 5–8 PM • ₹ 199</div>
+              </div>
+              <span class="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800">On the way</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-3">
+              <button class="rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="toast('Track (demo)')">📍 Track</button>
+              <button class="rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="toast('Repeat (demo)')">🔁 Repeat</button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="font-semibold">🪴 Agri POT – Change</div>
+                <div class="text-sm text-slate-600 mt-1">Feb 20 • 2–5 PM • ₹ 499</div>
+              </div>
+              <span class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-700">Assigned</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-3">
+              <button class="rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="toast('Track (demo)')">📍 Track</button>
+              <button class="rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="toast('Invoice (demo)')">🧾 Invoice</button>
+              <button class="rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50" onclick="toast('Help (demo)')">❓ Help</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- HELP -->
+        <section id="screen-help" class="hidden space-y-3">
+          <div class="text-lg font-semibold">Help</div>
+          <div class="grid gap-3">
+            <button class="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:bg-slate-50"
+                    onclick="toast('Open WhatsApp (demo)')">
+              <div class="font-semibold">💬 WhatsApp Support</div>
+              <div class="text-sm text-slate-600 mt-1">Fast response</div>
+            </button>
+            <button class="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:bg-slate-50"
+                    onclick="toast('Call Support (demo)')">
+              <div class="font-semibold">📞 Call Support</div>
+              <div class="text-sm text-slate-600 mt-1">9 AM – 7 PM</div>
+            </button>
+            <button class="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:bg-slate-50"
+                    onclick="toast('FAQs (demo)')">
+              <div class="font-semibold">❓ FAQs</div>
+              <div class="text-sm text-slate-600 mt-1">Quick answers</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="screen-profile" class="hidden space-y-3">
+          <div class="text-lg font-semibold">Profile</div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="font-semibold">Rishi</div>
+            <div class="text-sm text-slate-600 mt-1">+91 XXXXXX1234</div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold">Language</div>
+                <div class="text-xs text-slate-600">English / മലയാളം</div>
+              </div>
+              <select class="rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                <option>English</option>
+                <option>മലയാളം</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-semibold">Notifications</div>
+                <div class="text-xs text-slate-600">Request updates</div>
+              </div>
+              <input type="checkbox" checked class="h-5 w-5" />
+            </div>
+
+            <button class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                    onclick="toast('Manage Addresses (demo)')">🏠 Manage Addresses</button>
+            <button class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                    onclick="toast('Logout (demo)')">🚪 Logout</button>
+          </div>
+        </section>
+
+        <!-- Toast -->
+        <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-24 z-50 max-w-md w-[92%]">
+          <div class="rounded-2xl bg-slate-900 text-white px-4 py-3 text-sm shadow-lg">
+            <span id="toastText">—</span>
+          </div>
+        </div>
+
+        <!-- Sticky Bottom Bar (Flow only) -->
+        <div id="stickyBar" class="hidden fixed bottom-0 left-0 right-0 z-40 nav-safe">
+          <div class="max-w-md mx-auto px-4 pb-3">
+            <div class="rounded-2xl bg-white border border-slate-200 shadow-lg px-4 py-3 flex items-center justify-between">
+              <div>
+                <div class="text-xs text-slate-500">Estimated Total</div>
+                <div class="text-base font-semibold text-teal-700" id="estTotal">₹ 0</div>
+              </div>
+              <button id="nextBtn"
+                      class="rounded-2xl bg-teal-600 text-white px-4 py-3 font-semibold hover:bg-teal-700"
+                      onclick="nextStep()">
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Confirm Modal -->
+        <div id="modal" class="hidden fixed inset-0 z-50">
+          <div class="absolute inset-0 bg-slate-900/50" onclick="closeModal()"></div>
+          <div class="absolute left-1/2 -translate-x-1/2 bottom-0 w-full max-w-md">
+            <div class="rounded-t-3xl bg-white border border-slate-200 shadow-xl p-5">
+              <div class="flex items-center justify-between">
+                <div class="text-base font-semibold">Request Confirmed ✅</div>
+                <button class="text-slate-600 hover:text-slate-900" onclick="closeModal()">✕</button>
+              </div>
+              <div class="mt-3 text-sm text-slate-600" id="confirmText">—</div>
+
+              <div class="grid grid-cols-2 gap-2 mt-4">
+                <button class="rounded-2xl border border-slate-200 px-4 py-3 text-sm hover:bg-slate-50"
+                        onclick="closeModal(); showScreen('requests')">📍 Track</button>
+                <button class="rounded-2xl bg-teal-600 text-white px-4 py-3 text-sm font-semibold hover:bg-teal-700"
+                        onclick="closeModal(); showScreen('home')">🏠 Home</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Bottom Nav -->
+    <nav class="fixed bottom-0 left-0 right-0 z-20 bg-white border-t border-slate-200 nav-safe">
+      <div class="max-w-md mx-auto px-4 py-2 grid grid-cols-4 gap-2 text-xs">
+        <button class="rounded-xl py-2 hover:bg-slate-50" onclick="showScreen('home')">
+          <div class="text-lg">🏠</div><div>Home</div>
+        </button>
+        <button class="rounded-xl py-2 hover:bg-slate-50" onclick="showScreen('requests')">
+          <div class="text-lg">📦</div><div>Requests</div>
+        </button>
+        <button class="rounded-xl py-2 hover:bg-slate-50" onclick="showScreen('help')">
+          <div class="text-lg">❓</div><div>Help</div>
+        </button>
+        <button class="rounded-xl py-2 hover:bg-slate-50" onclick="showScreen('profile')">
+          <div class="text-lg">👤</div><div>Profile</div>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+<script>
+  // -------------------------
+  // Simple demo state + pricing
+  // -------------------------
+  const state = {
+    flow: null,        // 'waste' | 'agri' | 'bin'
+    step: 1,           // 1..4
+    requestType: null, // depends on flow
+    addon: 0,
+    base: 0,
+    taxRate: 0.05,
+    day: 'Today',
+    slot: '5–8 PM'
+  };
+
+  const pricing = {
+    waste: {
+      types: [
+        { key: 'standard', label: 'Standard Pickup', base: 149 },
+        { key: 'urgent', label: 'Urgent Pickup (Same-day)', base: 199 }
+      ],
+      addons: [
+        { key: 'extra_bag', label: 'Extra bag', price: 30 },
+        { key: 'extra_kg', label: 'Extra kg', price: 20 },
+        { key: 'seg_help', label: 'Segregation help', price: 50 }
+      ]
+    },
+    agri: {
+      types: [
+        { key: 'new', label: 'New Agri POT', base: 999 },
+        { key: 'change', label: 'Change Agri POT', base: 499 },
+        { key: 'compost', label: 'Compost Refill', base: 199 }
+      ]
+    },
+    bin: {
+      types: [
+        { key: 'new_bin', label: 'New Smart Bin', base: 2999 },
+        { key: 'service', label: 'Service / Repair', base: 249 }
+      ]
+    }
+  };
+
+  // -------------------------
+  // Screen navigation
+  // -------------------------
+  function showScreen(name) {
+    const screens = ['home','flow','requests','help','profile'];
+    screens.forEach(s => {
+      document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
+    });
+
+    // Sticky bar only on flow
+    document.getElementById('stickyBar').classList.toggle('hidden', name !== 'flow');
+  }
+
+  // -------------------------
+  // Flow start
+  // -------------------------
+  function openFlow(flow) {
+    state.flow = flow;
+    state.step = 1;
+
+    // Defaults
+    const firstType = pricing[flow].types[0];
+    state.requestType = firstType.key;
+    state.base = firstType.base;
+    state.addon = 0;
+
+    // Title
+    const titles = {
+      waste: 'Waste Collection',
+      agri: 'CHANGE ♻️ AGRI POT',
+      bin: 'Absenter Smart Bin'
+    };
+    document.getElementById('flowTitle').textContent = titles[flow];
+
+    // Render step 1 blocks
+    renderRequestTypes();
+    renderDetailsBlock();
+
+    // Go to flow
+    showScreen('flow');
+    goStep(1);
+    recalc();
+  }
+
+  function resetFlow() {
+    if (!state.flow) return;
+    openFlow(state.flow);
+    toast('Flow reset');
+  }
+
+  // -------------------------
+  // Step navigation
+  // -------------------------
+  function goStep(step) {
+    state.step = step;
+
+    // Show only current step
+    [1,2,3,4].forEach(n => {
+      document.getElementById(`step-${n}`).classList.toggle('hidden', n !== step);
+    });
+
+    // Labels + progress
+    const stepText = {
+      1: 'Step 1/4 • Details',
+      2: 'Step 2/4 • Schedule',
+      3: 'Step 3/4 • Charges',
+      4: 'Step 4/4 • Pay'
+    };
+    document.getElementById('stepLabel').textContent = stepText[step];
+    document.getElementById('progressBar').style.width = `${(step/4)*100}%`;
+
+    // Next button behavior
+    const nextBtn = document.getElementById('nextBtn');
+    if (step === 1) nextBtn.textContent = 'Continue';
+    if (step === 2) nextBtn.textContent = 'View Charges';
+    if (step === 3) nextBtn.textContent = 'Proceed to Pay';
+    if (step === 4) nextBtn.textContent = 'Pay & Confirm';
+
+    recalc();
+  }
+
+  function nextStep() {
+    if (!state.flow) return;
+    if (state.step < 4) return goStep(state.step + 1);
+    confirmRequest();
+  }
+
+  // -------------------------
+  // Render request type options
+  // -------------------------
+  function renderRequestTypes() {
+    const wrap = document.getElementById('requestTypeOptions');
+    wrap.innerHTML = '';
+
+    pricing[state.flow].types.forEach(t => {
+      const btn = document.createElement('button');
+      btn.className =
+        'rounded-xl border border-slate-200 px-3 py-3 text-sm hover:bg-slate-50 flex items-center justify-between';
+      btn.onclick = () => {
+        state.requestType = t.key;
+        state.base = t.base;
+        // reset addons only for waste (demo)
+        if (state.flow !== 'waste') state.addon = 0;
+        renderRequestTypes();
+        renderDetailsBlock();
+        recalc();
+      };
+
+      const active = (state.requestType === t.key);
+      btn.classList.toggle('border-teal-500', active);
+      btn.classList.toggle('bg-teal-50', active);
+
+      btn.innerHTML = `
+        <div class="font-semibold">${t.label}</div>
+        <div class="text-teal-700 font-semibold">₹ ${t.base}</div>
+      `;
+      wrap.appendChild(btn);
+    });
+  }
+
+  // -------------------------
+  // Render details block (flow-specific)
+  // -------------------------
+  function renderDetailsBlock() {
+    const block = document.getElementById('detailsBlock');
+
+    if (state.flow === 'waste') {
+      block.innerHTML = `
+        <div class="text-sm font-semibold">Waste Details</div>
+
+        <div class="mt-3">
+          <div class="text-xs text-slate-600">Waste Type</div>
+          <div class="mt-2 grid grid-cols-3 gap-2">
+            ${chip('Organic')}
+            ${chip('Dry')}
+            ${chip('Mixed')}
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="text-xs text-slate-600">Quantity</div>
+          <div class="mt-2 grid grid-cols-3 gap-2">
+            ${chip('Small')}
+            ${chip('Medium')}
+            ${chip('Large')}
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="text-xs text-slate-600">Add-ons</div>
+          <div class="mt-2 grid gap-2">
+            ${checkboxAddon('extra_bag','Extra bag',30)}
+            ${checkboxAddon('extra_kg','Extra kg',20)}
+            ${checkboxAddon('seg_help','Segregation help',50)}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.flow === 'agri') {
+      block.innerHTML = `
+        <div class="text-sm font-semibold">Agri POT Details</div>
+
+        <div class="mt-3">
+          <div class="text-xs text-slate-600">Pot Size</div>
+          <div class="mt-2 grid grid-cols-3 gap-2">
+            ${chip('Small')}
+            ${chip('Medium')}
+            ${chip('Large')}
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="text-xs text-slate-600">Placement</div>
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            ${chip('Terrace')}
+            ${chip('Yard')}
+            ${chip('Balcony')}
+            ${chip('Outer wall')}
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="text-xs text-slate-600">Sunlight</div>
+          <div class="mt-2 grid grid-cols-3 gap-2">
+            ${chip('Good')}
+            ${chip('Medium')}
+            ${chip('Low')}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.flow === 'bin') {
+      const isService = state.requestType === 'service';
+      block.innerHTML = `
+        <div class="text-sm font-semibold">Smart Bin Details</div>
+
+        ${isService ? `
+          <div class="mt-3">
+            <div class="text-xs text-slate-600">Issue Type</div>
+            <div class="mt-2 grid grid-cols-2 gap-2">
+              ${chip('Smell')}
+              ${chip('Lid')}
+              ${chip('Sensor')}
+              ${chip('Power')}
+              ${chip('Other')}
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div class="text-xs text-slate-600">Describe issue (optional)</div>
+            <input class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-200"
+                   placeholder="e.g., sensor not working" />
+          </div>
+
+          <button class="mt-4 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                  onclick="toast('Upload Photo/Video (demo)')">📷 Upload Photo/Video</button>
+        ` : `
+          <div class="mt-3">
+            <div class="text-xs text-slate-600">Select Model/Capacity</div>
+            <select class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-200">
+              <option>10L – Home</option>
+              <option>20L – Family</option>
+              <option>50L – Community</option>
+            </select>
+          </div>
+
+          <div class="mt-4">
+            <div class="text-xs text-slate-600">Installation</div>
+            <div class="mt-2 grid grid-cols-2 gap-2">
+              ${chip('Installation needed')}
+              ${chip('No installation')}
+            </div>
+          </div>
+        `}
+      `;
+    }
+  }
+
+  // Helpers for UI chips / addons
+  function chip(label) {
+    return `<button class="rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
+                    onclick="event.preventDefault(); toast('${label} (demo)')">${label}</button>`;
+  }
+
+  function checkboxAddon(key, label, price) {
+    return `
+      <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-3 text-sm">
+        <div class="flex items-center gap-2">
+          <input type="checkbox" onchange="toggleAddon(this,'${key}',${price})" />
+          <span>${label}</span>
+        </div>
+        <span class="font-semibold text-slate-700">₹ ${price}</span>
+      </label>
+    `;
+  }
+
+  function toggleAddon(el, key, price) {
+    if (el.checked) state.addon += price;
+    else state.addon -= price;
+    recalc();
+  }
+
+  // -------------------------
+  // Schedule selection
+  // -------------------------
+  function setDay(btn, val) {
+    document.querySelectorAll('.dayBtn').forEach(b => {
+      b.classList.remove('border-teal-500','bg-teal-50');
+    });
+    btn.classList.add('border-teal-500','bg-teal-50');
+    state.day = val;
+
+    const wrap = document.getElementById('datePickerWrap');
+    wrap.classList.toggle('hidden', val !== 'Pick date');
+    recalc();
+  }
+
+  function setSlot(btn, val) {
+    document.querySelectorAll('.slotBtn').forEach(b => {
+      b.classList.remove('border-teal-500','bg-teal-50');
+    });
+    btn.classList.add('border-teal-500','bg-teal-50');
+    state.slot = val;
+    recalc();
+  }
+
+  // -------------------------
+  // Pricing calc + summary
+  // -------------------------
+  function recalc() {
+    const base = state.base || 0;
+    const addon = state.addon || 0;
+    const subtotal = base + addon;
+    const tax = Math.round(subtotal * state.taxRate);
+    const total = subtotal + tax;
+
+    // Show totals
+    document.getElementById('estTotal').textContent = `₹ ${total}`;
+    document.getElementById('estTotalTop').textContent = `₹ ${total}`;
+    document.getElementById('payBtnAmt').textContent = `(₹ ${total})`;
+
+    // Charges view fields
+    const feeBase = document.getElementById('feeBase');
+    if (feeBase) {
+      document.getElementById('feeBase').textContent = `₹ ${base}`;
+      document.getElementById('feeAddon').textContent = `₹ ${addon}`;
+      document.getElementById('feeTax').textContent = `₹ ${tax}`;
+      document.getElementById('feeTotal').textContent = `₹ ${total}`;
+      document.getElementById('totalAmt').textContent = `₹ ${total}`;
+    }
+
+    // Summary
+    const sum = document.getElementById('summaryText');
+    if (sum) {
+      sum.textContent = `${titleForFlow()} • ${labelForType()} • ${state.day} • ${state.slot} • Total ₹ ${total}`;
+    }
+  }
+
+  function titleForFlow() {
+    return state.flow === 'waste' ? 'Waste Collection' : state.flow === 'agri' ? 'Agri POT' : 'Smart Bin';
+  }
+
+  function labelForType() {
+    const t = pricing[state.flow].types.find(x => x.key === state.requestType);
+    return t ? t.label : '—';
+  }
+
+  // -------------------------
+  // Confirmation
+  // -------------------------
+  function confirmRequest() {
+    // In real app: call payment gateway, then create request, then show confirmation
+    const idPrefix = state.flow === 'waste' ? 'WC' : state.flow === 'agri' ? 'AP' : 'SB';
+    const requestId = `${idPrefix}-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    document.getElementById('confirmText').textContent =
+      `Request ID: ${requestId}\n${titleForFlow()} • ${labelForType()}\nSchedule: ${state.day} • ${state.slot}\nStatus: Pending assignment`;
+
+    document.getElementById('modal').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.add('hidden');
+  }
+
+  // -------------------------
+  // Toast
+  // -------------------------
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastText').textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('hidden'), 1600);
+  }
+
+  // Init
+  showScreen('home');
+</script>
+</body>
+</html>
